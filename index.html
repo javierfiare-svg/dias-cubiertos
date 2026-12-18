@@ -334,6 +334,7 @@ function saveSettings(){cache();if(db)db.doc('settings/main').set({monthGoal:st.
 syncMsg('Tus datos se guardan en este teléfono. Descarga un respaldo de vez en cuando.');
 if(window.claude&&window.claude.use)(async()=>{
  try{
+  document.querySelector('.row').hidden=true;
   db=await window.claude.use('db');
   if(!db)return;
   syncMsg('Conectando con tu cuenta…');
