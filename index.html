@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Días cubiertos</title>
+<meta name="claude:search" content="Una app personal de metas de facturación: fijas una meta mensual, anotas cada trabajo con su monto y la app calcula cuántos días del mes quedan cubiertos. Un calendario se va llenando día por día, muestra si vas adelantado o atrasado y cada trabajo se tilda cuando está cobrado. Parecido a un rastreador de metas de ventas o de ingresos.">
+<meta name="theme-color" content="#bfe3ee">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Días cubiertos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e9f1ee);--sea:light-dark(#bfe3ee,#123441);
+--brown:light-dark(#a8551b,#e08a4c);--mag:#d6127e;--line:light-dark(#13242e26,#e9f1ee26);--soft:light-dark(#13242e99,#e9f1eea6);
+--card:light-dark(#ffffff,#10252f);--off:light-dark(#13242e0d,#e9f1ee0d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--sea)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 0 max(16px,env(safe-area-inset-right))}
+header{background:var(--sea);padding:calc(16px + env(safe-area-inset-top)) 0 24px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{font-size:20px;margin:0;font-weight:800}
+.nav{display:flex;align-items:center;gap:4px}
+.nav b{min-width:9.5em;text-align:center}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:transparent;cursor:pointer;font-size:22px;font-weight:800}
+.ib:hover{background:var(--off)}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.big{display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px 18px;margin:16px 0 4px}
+.big strong{font-size:clamp(56px,16vw,96px);line-height:.9;font-weight:800;letter-spacing:-.02em}
+.big span{font-size:20px;font-weight:600;padding-bottom:8px}
+.bar{height:10px;border-radius:5px;background:var(--bg);overflow:hidden;margin:12px 0 4px;display:flex}
+.bar i{display:block;height:100%}
+.bar .p{background:var(--brown)}.bar .u{background:repeating-linear-gradient(135deg,var(--brown) 0 3px,transparent 3px 6px)}
+.barl{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--soft);font-weight:600}
+#status{font-size:18px;font-weight:600;margin:10px 0 0}
+#status.ok{color:var(--brown)}#status.bad{color:var(--mag)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:18px}
+.wd{font-size:13px;text-align:center;color:var(--soft);font-weight:600}
+.d{position:relative;aspect-ratio:1;border-radius:10px;background:var(--bg);overflow:hidden;display:flex;align-items:flex-start;justify-content:flex-start;padding:5px 7px;font-weight:600;font-size:14px}
+.d i{position:absolute;inset:auto 0 0 0;background:var(--brown);transition:height .4s}
+.d span{position:relative}
+.d.full{color:#fff}
+.d.rest{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line) 5px 6px);color:var(--soft)}
+.d.today{box-shadow:inset 0 0 0 3px var(--mag)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:13px;color:var(--soft)}
+.legend em{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px;background:var(--brown)}
+.legend em.r{background:repeating-linear-gradient(135deg,transparent 0 3px,var(--soft) 3px 4px)}
+.legend em.t{background:none;box-shadow:inset 0 0 0 2px var(--mag)}
+section{padding:24px 0 8px}
+h2{font-size:22px;margin:0 0 12px;font-weight:800}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 12px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:14px 0}
+.figs div{display:flex;flex-direction:column}
+.figs small{font-size:13px;color:var(--soft)}
+.figs b{font-size:clamp(18px,4.5vw,24px);font-weight:800;overflow-wrap:anywhere}
+.figs .pend b{color:var(--mag)}
+form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+label.w{grid-column:1/-1}
+label.chk{flex-direction:row;align-items:center;gap:10px;grid-column:1/-1;min-height:44px;font-size:16px;cursor:pointer}
+label.chk input{width:24px;height:24px;min-height:0;accent-color:var(--brown)}
+input,select{font-size:16px;min-height:48px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card)}
+input:focus,select:focus{border-color:var(--ink);outline:none}
+#amt{font-size:24px;font-weight:800}
+#hint{font-size:14px;color:var(--brown);min-height:1.5em;grid-column:1/-1;margin-top:-4px}
+.btns{grid-column:1/-1;display:flex;gap:10px}
+.go{flex:1;min-height:52px;border:0;border-radius:12px;background:var(--mag);color:#fff;font-weight:800;font-size:18px;cursor:pointer}
+.ghost{min-height:48px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+.tabs{display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.tabs button{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-weight:600;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.ck{width:44px;height:44px;border-radius:50%;border:2px solid var(--soft);background:transparent;cursor:pointer;font-size:22px;font-weight:800;color:transparent;display:grid;place-items:center;padding:0}
+.ck[aria-pressed=true]{background:var(--brown);border-color:var(--brown);color:#fff}
+li .t{font-weight:600;overflow-wrap:anywhere}
+li .m{font-size:13px;color:var(--soft)}
+li .m b{color:var(--mag);font-weight:600}
+li.paid .m b{color:var(--brown)}
+li .a{text-align:end;font-weight:800}
+li .a small{display:block;font-weight:600;font-size:13px;color:var(--brown)}
+li .acts{grid-column:2/-1;display:flex;gap:8px}
+li .acts button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px}
+li .acts button.warn{background:var(--mag);color:#fff;border-color:var(--mag)}
+.empty{display:block;color:var(--soft);padding:12px 0}
+details{border-top:1px solid var(--line);padding:16px 0}
+summary{cursor:pointer;font-weight:800;font-size:18px;min-height:44px;display:flex;align-items:center}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.note{font-size:14px;color:var(--soft);margin:10px 0 0}
+#sync{font-size:13px;color:var(--soft)}
+@media(max-width:560px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.cal{gap:4px}.d{border-radius:7px;font-size:12px;padding:3px 5px}form,.set{grid-template-columns:minmax(0,1fr)}.nav b{min-width:7.5em;font-size:15px}}
+@media(prefers-reduced-motion:reduce){.d i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <h1>Días cubiertos</h1>
+   <div class="nav"><button class="ib" id="prev" aria-label="Mes anterior">‹</button><b id="month"></b><button class="ib" id="next" aria-label="Mes siguiente">›</button></div>
+  </div>
+  <div class="big"><strong id="covered">0</strong><span id="ofdays">de 0 días cubiertos</span></div>
+  <div class="bar" aria-hidden="true"><i class="p" id="barP"></i><i class="u" id="barU"></i></div>
+  <div class="barl"><span id="barL"></span><span id="barR"></span></div>
+  <p id="status"></p>
+  <div class="cal" id="cal"></div>
+  <div class="legend"><span><em></em>Cubierto</span><span><em class="r"></em>No cuenta</span><span><em class="t"></em>Hoy</span></div>
+ </div>
+</header>
+
+<main class="wrap">
+ <section>
+  <div class="figs">
+   <div><small>Facturado</small><b id="fTotal">$0</b></div>
+   <div><small>Cobrado</small><b id="fPaid">$0</b></div>
+   <div class="pend"><small>Por cobrar</small><b id="fPend">$0</b></div>
+   <div><small>Falta para la meta</small><b id="fLeft">$0</b></div>
+  </div>
+ </section>
+
+ <section>
+  <h2 id="ftitle">Anotar trabajo</h2>
+  <form id="f" autocomplete="off">
+   <label class="w">Monto (pesos)<input id="amt" inputmode="numeric" placeholder="1.000.000" required></label>
+   <div id="hint"></div>
+   <label>Trabajo<input id="desc" placeholder="Ej: Diseño web cliente"></label>
+   <label>Fecha<input id="date" type="date" required></label>
+   <label class="chk"><input id="paid" type="checkbox">Ya está cobrado</label>
+   <div class="btns"><button class="go" type="submit" id="save">Guardar</button><button class="ghost" type="button" id="cancel" hidden>Cancelar</button></div>
+  </form>
+ </section>
+
+ <section>
+  <h2>Trabajos del mes</h2>
+  <div class="tabs" role="group" aria-label="Filtrar">
+   <button data-f="all" aria-pressed="true">Todos</button><button data-f="pend" aria-pressed="false">Por cobrar</button><button data-f="paid" aria-pressed="false">Cobrados</button>
+  </div>
+  <ul id="list"></ul>
+ </section>
+
+ <details>
+  <summary>Ajustes y respaldo</summary>
+  <div class="set">
+   <label>Meta del mes (pesos)<input id="goal" inputmode="numeric"></label>
+   <label>Días que cuentan<select id="mode">
+    <option value="all">Todos los días</option>
+    <option value="ls">Lunes a sábado</option>
+    <option value="lv">Lunes a viernes</option>
+   </select></label>
+  </div>
+  <p class="note" id="perday"></p>
+  <p class="note">Un trabajo grande cubre varios días: el calendario se llena desde el día 1 del mes, en orden, saltando los días que no cuentan.</p>
+  <div class="row">
+   <button class="ghost" id="exp" type="button">Descargar respaldo</button>
+   <label class="ghost" style="display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer">Restaurar respaldo<input id="imp" type="file" accept=".json,application/json" hidden></label>
+  </div>
+  <p class="note" id="impMsg"></p>
+  <p id="sync"></p>
+ </details>
+ <div style="height:calc(40px + env(safe-area-inset-bottom))"></div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>'$'+Math.round(n).toLocaleString('es-CO');
+const dec=n=>n.toLocaleString('es-CO',{maximumFractionDigits:1});
+const digits=s=>parseInt(String(s).replace(/\D/g,''),10)||0;
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const LS='diasCubiertos.v1';
+let st={jobs:[],monthGoal:30000000,mode:'all'};
+try{const s=JSON.parse(localStorage.getItem(LS));if(s){st.jobs=Array.isArray(s.jobs)?s.jobs:[];st.monthGoal=s.monthGoal||30000000;st.mode=s.mode||'all'}}catch(e){}
+const cache=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+let now=new Date(),view={y:now.getFullYear(),m:now.getMonth()},editing=null,armed=null,db=null,filter='all';
+
+const counts=(d,mode)=>{const w=d.getDay();return mode==='all'||(mode==='ls'&&w!==0)||(mode==='lv'&&w!==0&&w!==6)};
+
+function render(){
+ now=new Date();
+ const {y,m}=view,goal=st.monthGoal||1;
+ const mt=new Date(y,m,1).toLocaleDateString('es-CO',{month:'long',year:'numeric'});
+ $('month').textContent=mt[0].toUpperCase()+mt.slice(1);
+ const key=y+'-'+pad(m+1);
+ const all=st.jobs.filter(j=>j.date&&j.date.startsWith(key)).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0));
+ const total=all.reduce((s,j)=>s+(+j.amount||0),0);
+ const paid=all.filter(j=>j.paid).reduce((s,j)=>s+(+j.amount||0),0);
+ const nDays=new Date(y,m+1,0).getDate();
+ const work=[];for(let d=1;d<=nDays;d++)if(counts(new Date(y,m,d),st.mode))work.push(d);
+ const perDay=goal/Math.max(1,work.length);
+ const cov=total/perDay;
+ $('covered').textContent=dec(cov);
+ $('ofdays').textContent='de '+work.length+' días cubiertos';
+ // bar: cobrado + por cobrar vs meta
+ const pct=v=>Math.min(100,v/goal*100)+'%';
+ $('barP').style.width=pct(paid);$('barU').style.width=Math.min(100,total/goal*100)-Math.min(100,paid/goal*100)+'%';
+ $('barL').textContent=fmt(total)+' de '+fmt(goal);
+ $('barR').textContent=Math.round(total/goal*100)+'%';
+ // calendar
+ const fill={};let left=cov;work.forEach(d=>{fill[d]=Math.max(0,Math.min(1,left));left-=1});
+ const first=(new Date(y,m,1).getDay()+6)%7;
+ const isCur=y===now.getFullYear()&&m===now.getMonth();
+ let h=['L','M','X','J','V','S','D'].map(w=>`<div class="wd">${w}</div>`).join('');
+ for(let i=0;i<first;i++)h+='<div></div>';
+ for(let d=1;d<=nDays;d++){
+  const ok=d in fill,f=ok?fill[d]:0,today=isCur&&d===now.getDate();
+  h+=`<div class="d${ok?'':' rest'}${f>=1?' full':''}${today?' today':''}" title="${ok?Math.round(f*100)+'% cubierto':'No cuenta'}"><i style="height:${f*100}%"></i><span>${d}</span></div>`;
+ }
+ $('cal').innerHTML=h;
+ // status
+ const s=$('status');s.className='';
+ if(isCur){
+  const due=work.filter(d=>d<=now.getDate()).length;
+  const diff=cov-due;
+  if(total>=goal){s.textContent='¡Meta del mes cumplida!';s.className='ok'}
+  else if(diff>=0){const last=work[Math.floor(cov)-1];s.textContent=`Vas ${dec(diff)} ${dec(diff)==='1'?'día':'días'} adelantado${last?', cubierto hasta el día '+last:''}.`;s.className='ok'}
+  else{s.textContent=`Vas ${dec(-diff)} ${dec(-diff)==='1'?'día':'días'} atrasado: te faltan ${fmt(-diff*perDay)} para ponerte al día.`;s.className='bad'}
+ }else if(new Date(y,m,1)>now){s.textContent=cov>0?`Ya tienes ${dec(cov)} días adelantados para este mes.`:'Mes por venir.'}
+ else{s.textContent=total>=goal?'Meta del mes cumplida.':`Cubriste ${dec(cov)} de ${work.length} días (${Math.round(total/goal*100)}% de la meta).`;s.className=total>=goal?'ok':'bad'}
+ $('fTotal').textContent=fmt(total);
+ $('fPaid').textContent=fmt(paid);
+ $('fPend').textContent=fmt(total-paid);
+ $('fLeft').textContent=total>=goal?'¡Nada! +'+fmt(total-goal):fmt(goal-total);
+ $('perday').textContent=`Este mes un día cubierto equivale a ${fmt(perDay)} (meta ÷ ${work.length} días que cuentan).`;
+ // list
+ const jobs=all.filter(j=>filter==='all'||(filter==='paid'?j.paid:!j.paid));
+ $('list').innerHTML=jobs.length?jobs.map(j=>{
+  const days=(+j.amount||0)/perDay,dt=new Date(j.date+'T12:00');
+  return `<li class="${j.paid?'paid':''}" data-id="${esc(j.id)}">
+   <button class="ck" data-act="paid" aria-pressed="${j.paid?'true':'false'}" aria-label="${j.paid?'Cobrado; tocar para marcar por cobrar':'Por cobrar; tocar para marcar cobrado'}">✓</button>
+   <div><div class="t">${esc(j.desc||'Trabajo')}</div><div class="m">${esc(dt.toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'}))} · <b>${j.paid?'Cobrado':'Por cobrar'}</b></div></div>
+   <div class="a">${esc(fmt(+j.amount||0))}<small>= ${esc(dec(days))} ${dec(days)==='1'?'día':'días'}</small></div>
+   <div class="acts"><button data-act="edit">Editar</button><button data-act="del" class="${armed===j.id?'warn':''}">${armed===j.id?'¿Borrar? Toca otra vez':'Borrar'}</button></div>
+  </li>`}).join(''):`<li class="empty">${all.length?'No hay trabajos en este filtro.':'Aún no hay trabajos este mes.'}</li>`;
+ if(document.activeElement!==$('goal'))$('goal').value=st.monthGoal.toLocaleString('es-CO');
+ $('mode').value=st.mode;
+ hint();
+}
+
+function perDayFor(dateStr){
+ const d=dateStr?new Date(dateStr+'T12:00'):new Date(view.y,view.m,1);
+ const y=d.getFullYear(),m=d.getMonth(),n=new Date(y,m+1,0).getDate();
+ let c=0;for(let i=1;i<=n;i++)if(counts(new Date(y,m,i),st.mode))c++;
+ return (st.monthGoal||1)/Math.max(1,c);
+}
+function hint(){
+ const v=digits($('amt').value);
+ $('hint').textContent=v?`= ${dec(v/perDayFor($('date').value))} días cubiertos`:'';
+}
+
+function liveFmt(e){const el=e.target,v=digits(el.value);el.value=v?v.toLocaleString('es-CO'):''}
+$('amt').addEventListener('input',e=>{liveFmt(e);hint()});
+$('date').addEventListener('change',hint);
+$('goal').addEventListener('input',liveFmt);
+$('goal').addEventListener('change',()=>{const v=digits($('goal').value);if(v>0){st.monthGoal=v;saveSettings()}render()});
+$('mode').addEventListener('change',()=>{st.mode=$('mode').value;saveSettings();render()});
+
+$('prev').addEventListener('click',()=>{view.m--;if(view.m<0){view.m=11;view.y--}armed=null;render()});
+$('next').addEventListener('click',()=>{view.m++;if(view.m>11){view.m=0;view.y++}armed=null;render()});
+
+document.querySelector('.tabs').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;filter=b.dataset.f;
+ document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));render();
+});
+
+function resetForm(){editing=null;$('f').reset();$('date').value=ymd(new Date());$('ftitle').textContent='Anotar trabajo';$('save').textContent='Guardar';$('cancel').hidden=true;hint()}
+$('cancel').addEventListener('click',resetForm);
+
+$('f').addEventListener('submit',e=>{
+ e.preventDefault();
+ const amount=digits($('amt').value),date=$('date').value;
+ if(!amount||!date)return;
+ const old=editing&&st.jobs.find(j=>j.id===editing);
+ const job={id:editing||('j'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),desc:$('desc').value.trim(),amount,date,paid:$('paid').checked,created:old?old.created:Date.now()};
+ st.jobs=st.jobs.filter(j=>j.id!==job.id).concat(job);
+ const [yy,mm]=date.split('-');view={y:+yy,m:+mm-1};
+ cache();saveJob(job);resetForm();render();
+});
+
+$('list').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const id=b.closest('li').dataset.id,j=st.jobs.find(x=>x.id===id);if(!j)return;
+ const act=b.dataset.act;
+ if(act==='paid'){const n=Object.assign({},j,{paid:!j.paid});st.jobs=st.jobs.map(x=>x.id===id?n:x);cache();saveJob(n);render()}
+ else if(act==='edit'){
+  editing=id;$('amt').value=(+j.amount).toLocaleString('es-CO');$('desc').value=j.desc||'';$('date').value=j.date;$('paid').checked=!!j.paid;
+  $('ftitle').textContent='Editar trabajo';$('save').textContent='Guardar cambios';$('cancel').hidden=false;hint();
+  $('f').scrollIntoView({behavior:'smooth',block:'center'});$('amt').focus({preventScroll:true});
+ }else if(armed===id){armed=null;st.jobs=st.jobs.filter(x=>x.id!==id);cache();delJob(id);render()}
+ else{armed=id;render();setTimeout(()=>{if(armed===id){armed=null;render()}},4000)}
+});
+
+// respaldo
+$('exp').addEventListener('click',()=>{
+ try{
+  const blob=new Blob([JSON.stringify({app:'dias-cubiertos',v:1,saved:new Date().toISOString(),...st},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dias-cubiertos-'+ymd(new Date())+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  $('impMsg').textContent='Respaldo descargado. Guárdalo en tu correo o en Drive.';
+ }catch(e){$('impMsg').textContent='Este navegador no dejó descargar el archivo.'}
+});
+$('imp').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  const d=JSON.parse(await f.text());if(!Array.isArray(d.jobs))throw 0;
+  const ids=new Set(st.jobs.map(j=>j.id));let n=0;
+  d.jobs.forEach(j=>{if(j&&j.id&&j.date&&!ids.has(j.id)){const c={id:String(j.id),desc:String(j.desc||''),amount:digits(j.amount),date:String(j.date).slice(0,10),paid:!!j.paid,created:+j.created||Date.now()};st.jobs.push(c);saveJob(c);n++}});
+  if(d.monthGoal){st.monthGoal=digits(d.monthGoal)||st.monthGoal}if(d.mode)st.mode=d.mode;
+  cache();saveSettings();render();$('impMsg').textContent=`Listo: se agregaron ${n} trabajos.`;
+ }catch(err){$('impMsg').textContent='Ese archivo no es un respaldo válido.'}
+ e.target.value='';
+});
+
+// almacenamiento: en el teléfono; si se abre dentro de Claude, también en la cuenta
+const syncMsg=t=>$('sync').textContent=t;
+function saveJob(j){if(db)db.doc('jobs/'+j.id).set(j).catch(()=>syncMsg('No se pudo guardar en la nube; quedó en este dispositivo.'))}
+function delJob(id){if(db)db.doc('jobs/'+id).delete().catch(()=>syncMsg('No se pudo borrar en la nube.'))}
+function saveSettings(){cache();if(db)db.doc('settings/main').set({monthGoal:st.monthGoal,mode:st.mode}).catch(()=>{})}
+
+syncMsg('Tus datos se guardan en este teléfono. Descarga un respaldo de vez en cuando.');
+if(window.claude&&window.claude.use)(async()=>{
+ try{
+  db=await window.claude.use('db');
+  if(!db)return;
+  syncMsg('Conectando con tu cuenta…');
+  const t=setTimeout(()=>syncMsg('La nube tarda en responder; tus datos siguen en este dispositivo.'),10000);
+  db.collection('jobs').onSnapshot(snap=>{
+   clearTimeout(t);
+   if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
+   st.jobs=snap.docs.map(d=>Object.assign({id:d.id},d.data()));cache();render();
+   syncMsg('Sincronizado con tu cuenta de Claude.');
+  },()=>{clearTimeout(t);syncMsg('Sin conexión a la nube; usando lo guardado en este dispositivo.')});
+  db.doc('settings/main').onSnapshot(s=>{if(s.exists){const d=s.data();if(d.monthGoal)st.monthGoal=d.monthGoal;if(d.mode)st.mode=d.mode;cache();render()}},()=>{});
+ }catch(e){db=null}
+})();
+else if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+$('date').value=ymd(new Date());
+render();
+setInterval(()=>{if(new Date().getDate()!==now.getDate())render()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#f input').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
