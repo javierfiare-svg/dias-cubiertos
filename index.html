@@ -97,6 +97,21 @@ summary{cursor:pointer;font-weight:800;font-size:18px;min-height:44px;display:fl
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .note{font-size:14px;color:var(--soft);margin:10px 0 0}
 #sync{font-size:13px;color:var(--soft)}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));min-height:64px;padding:0 28px;border:0;border-radius:32px;background:var(--mag);color:#fff;font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 6px 20px #0004;z-index:5}
+dialog{margin:auto auto 0;width:100%;max-width:520px;max-height:100dvh;overflow:auto;border:0;border-radius:22px 22px 0 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+@media(min-width:700px){dialog{margin:auto;border-radius:22px}}
+dialog form{display:flex;flex-direction:column;gap:10px}
+.sh{display:flex;align-items:center;justify-content:space-between}.sh h2{margin:0}
+.disp{display:flex;align-items:baseline;justify-content:space-between;gap:8px;background:var(--sea);border-radius:14px;padding:10px 14px}
+#disp{font-size:clamp(34px,10vw,46px);font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+#disp.shake{color:var(--mag)}
+.clr{border:0;background:transparent;font-weight:600;font-size:14px;min-height:44px;cursor:pointer;color:var(--soft)}
+#hint{margin:0}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.keys button{min-height:56px;border:0;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:26px;font-weight:800;cursor:pointer;touch-action:manipulation}
+.keys button:active{background:var(--sea)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 @media(max-width:560px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.cal{gap:4px}.d{border-radius:7px;font-size:12px;padding:3px 5px}form,.set{grid-template-columns:minmax(0,1fr)}.nav b{min-width:7.5em;font-size:15px}}
 @media(prefers-reduced-motion:reduce){.d i{transition:none}}
@@ -128,17 +143,26 @@ summary{cursor:pointer;font-weight:800;font-size:18px;min-height:44px;display:fl
   </div>
  </section>
 
- <section>
-  <h2 id="ftitle">Anotar trabajo</h2>
+<dialog id="sheet" aria-labelledby="ftitle">
   <form id="f" autocomplete="off">
-   <label class="w">Monto (pesos)<input id="amt" inputmode="numeric" placeholder="1.000.000" required></label>
+   <div class="sh"><h2 id="ftitle">Anotar trabajo</h2><button class="ib" type="button" id="cancel" aria-label="Cerrar">×</button></div>
+   <div class="disp"><output id="disp">$0</output><button type="button" class="clr" id="clr">Limpiar</button></div>
+   <input id="amt" type="hidden">
    <div id="hint"></div>
-   <label>Trabajo<input id="desc" placeholder="Ej: Diseño web cliente"></label>
-   <label>Fecha<input id="date" type="date" required></label>
+   <div class="keys" id="keys">
+    <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+    <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+    <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+    <button type="button" data-k="000">000</button><button type="button">0</button><button type="button" data-k="del" aria-label="Borrar un número">⌫</button>
+   </div>
+   <div class="two">
+    <label>Trabajo (opcional)<input id="desc" placeholder="Ej: Cliente X" enterkeyhint="done"></label>
+    <label>Fecha<input id="date" type="date" required></label>
+   </div>
    <label class="chk"><input id="paid" type="checkbox">Ya está cobrado</label>
-   <div class="btns"><button class="go" type="submit" id="save">Guardar</button><button class="ghost" type="button" id="cancel" hidden>Cancelar</button></div>
+   <button class="go" type="submit" id="save">Guardar</button>
   </form>
- </section>
+ </dialog>
 
  <section>
   <h2>Trabajos del mes</h2>
@@ -167,8 +191,9 @@ summary{cursor:pointer;font-weight:800;font-size:18px;min-height:44px;display:fl
   <p class="note" id="impMsg"></p>
   <p id="sync"></p>
  </details>
- <div style="height:calc(40px + env(safe-area-inset-bottom))"></div>
+ <div style="height:calc(110px + env(safe-area-inset-bottom))"></div>
 </main>
+<button class="fab" id="add" type="button">+ Anotar</button>
 
 <script>
 {
@@ -259,11 +284,19 @@ function perDayFor(dateStr){
 }
 function hint(){
  const v=digits($('amt').value);
+ $('disp').textContent=fmt(v);$('disp').classList.remove('shake');
  $('hint').textContent=v?`= ${dec(v/perDayFor($('date').value))} días cubiertos`:'';
 }
 
 function liveFmt(e){const el=e.target,v=digits(el.value);el.value=v?v.toLocaleString('es-CO'):''}
-$('amt').addEventListener('input',e=>{liveFmt(e);hint()});
+const sheet=$('sheet');
+const setAmt=v=>{$('amt').value=v;hint()};
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;press(b.dataset.k||b.textContent)});
+function press(k){let v=$('amt').value;if(k==='del')v=v.slice(0,-1);else if(v.length<12)v=(v+k).replace(/^0+/,'');setAmt(v)}
+$('clr').addEventListener('click',()=>setAmt(''));
+sheet.addEventListener('keydown',e=>{if(e.target.matches('input[type=text],input:not([type])'))return;if(/^\d$/.test(e.key)){press(e.key);e.preventDefault()}else if(e.key==='Backspace'){press('del');e.preventDefault()}});
+sheet.addEventListener('close',resetForm);
+$('add').addEventListener('click',()=>{resetForm();try{sheet.showModal()}catch(e){sheet.setAttribute('open','')}});
 $('date').addEventListener('change',hint);
 $('goal').addEventListener('input',liveFmt);
 $('goal').addEventListener('change',()=>{const v=digits($('goal').value);if(v>0){st.monthGoal=v;saveSettings()}render()});
@@ -277,18 +310,20 @@ document.querySelector('.tabs').addEventListener('click',e=>{
  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));render();
 });
 
-function resetForm(){editing=null;$('f').reset();$('date').value=ymd(new Date());$('ftitle').textContent='Anotar trabajo';$('save').textContent='Guardar';$('cancel').hidden=true;hint()}
-$('cancel').addEventListener('click',resetForm);
+function resetForm(){editing=null;$('f').reset();$('amt').value='';$('date').value=ymd(new Date());$('ftitle').textContent='Anotar trabajo';$('save').textContent='Guardar';hint()}
+function closeSheet(){if(sheet.open){try{sheet.close()}catch(e){sheet.removeAttribute('open')}}resetForm()}
+$('cancel').addEventListener('click',closeSheet);
 
 $('f').addEventListener('submit',e=>{
  e.preventDefault();
  const amount=digits($('amt').value),date=$('date').value;
- if(!amount||!date)return;
+ if(!amount){$('disp').classList.add('shake');return}
+ if(!date)return;
  const old=editing&&st.jobs.find(j=>j.id===editing);
  const job={id:editing||('j'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),desc:$('desc').value.trim(),amount,date,paid:$('paid').checked,created:old?old.created:Date.now()};
  st.jobs=st.jobs.filter(j=>j.id!==job.id).concat(job);
  const [yy,mm]=date.split('-');view={y:+yy,m:+mm-1};
- cache();saveJob(job);resetForm();render();
+ cache();saveJob(job);closeSheet();render();
 });
 
 $('list').addEventListener('click',e=>{
@@ -297,9 +332,9 @@ $('list').addEventListener('click',e=>{
  const act=b.dataset.act;
  if(act==='paid'){const n=Object.assign({},j,{paid:!j.paid});st.jobs=st.jobs.map(x=>x.id===id?n:x);cache();saveJob(n);render()}
  else if(act==='edit'){
-  editing=id;$('amt').value=(+j.amount).toLocaleString('es-CO');$('desc').value=j.desc||'';$('date').value=j.date;$('paid').checked=!!j.paid;
-  $('ftitle').textContent='Editar trabajo';$('save').textContent='Guardar cambios';$('cancel').hidden=false;hint();
-  $('f').scrollIntoView({behavior:'smooth',block:'center'});$('amt').focus({preventScroll:true});
+  try{sheet.showModal()}catch(e){sheet.setAttribute('open','')}
+  editing=id;$('amt').value=String(+j.amount||'');$('desc').value=j.desc||'';$('date').value=j.date;$('paid').checked=!!j.paid;
+  $('ftitle').textContent='Editar trabajo';$('save').textContent='Guardar cambios';hint();
  }else if(armed===id){armed=null;st.jobs=st.jobs.filter(x=>x.id!==id);cache();delJob(id);render()}
  else{armed=id;render();setTimeout(()=>{if(armed===id){armed=null;render()}},4000)}
 });
@@ -356,6 +391,6 @@ setInterval(()=>{if(new Date().getDate()!==now.getDate())render()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#f input').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#f input:not([type=hidden])').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
